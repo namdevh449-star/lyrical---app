@@ -46,8 +46,8 @@
         </div>
 
         {% if song.audio_file %}
-          <audio controls class="django-audio-player" data-song-id="{{ song.id }}" preload="metadata">
-            <source src="{{ song.audio_file.url }}">
+                  <audio controls class="django-audio-player" data-song-id="{{ song.id }}" preload="none">
+            <source src="{% url 'stream_audio' %}?file={{ song.audio_file.url|urlencode }}">
             Your browser does not support the audio element.
           </audio>
         {% endif %}
@@ -118,7 +118,12 @@ function toggleLyrics(songId) {
 }
 
 document.querySelectorAll('audio').forEach(function(audio) {
-  audio.addEventListener('play', function() {
+    audio.addEventListener('play', function() {
+    // baaki sab gaane pause karo
+    document.querySelectorAll('audio').forEach(other => {
+      if (other !== this) other.pause();
+    });
+
     const songId = this.dataset.songId;
     fetch(`/play/${songId}/`);
   });

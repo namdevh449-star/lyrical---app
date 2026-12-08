@@ -7,6 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from .models import Song, Playlist, LikedSong, ListeningHistory
+import mimetypes, os, re
+from urllib.parse import unquote
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.http import Http404, StreamingHttpResponse
+from django.utils._os import safe_join
 @login_required
 def home(request):
     query = request.GET.get('q', '')
@@ -161,3 +167,58 @@ def history_view(request):
 def lyrics_timer(request):
     songs = Song.objects.all()
     return render(request, 'lyrics_timer.html', {'songs': songs})
+@login_required
+def stream_audio(request):
+    url = unquote(request.GET.get('file', ''))
+    types = {
+        '.mp3': 'audio/mpeg', '.mpeg': 'audio/mpeg', '.m4a': 'audio/mp4',
+        '.mp4': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav',
+        '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.flac': 'audio/flac',
+        '.webm': 'audio/webm',
+    }
+    ext = os.path.splitext(url)[1].lower()
+    if ext not in types:
+        raise Http404
+    name = url.lstrip('/')
+    media = settings.MEDIA_URL.strip('/') + '/'
+    static = settings.STATIC_URL.strip('/') + '/'
+    path = None
+    if name.startswith(static):
+        path = finders.find(name[len(static):])
+    elif name.startswith(media):
+        path = safe_join(settings.MEDIA_ROOT, name[len(media):])
+    if not path or not os.path.isfile(path):
+        raise Http404
+
+    size = os.path.getsize(path)
+    start, end, status = 0, size - 1, 200
+    m = re.match(r'bytes=(\d*)-(\d*)$', request.headers.get('Range', ''))
+    if m and any(m.groups()):
+        a, b = m.groups()
+        if a:
+            start = int(a)
+            if b:
+                end = min(int(b), end)
+        else:
+            start = max(size - int(b), 0)
+        if start > end:
+            return HttpResponse(status=416, headers={'Content-Range': f'bytes */{size}'})
+        status = 206
+
+    def chunks():
+        with open(path, 'rb') as f:
+            f.seek(start)
+            left = end - start + 1
+            while left > 0:
+                data = f.read(min(65536, left))
+                if not data:
+                    break
+                left -= len(data)
+                yield data
+
+    response = StreamingHttpResponse(chunks(), status=status, content_type=types[ext])
+    response['Accept-Ranges'] = 'bytes'
+    response['Content-Length'] = end - start + 1
+    if status == 206:
+        response['Content-Range'] = f'bytes {start}-{end}/{size}'
+    return response

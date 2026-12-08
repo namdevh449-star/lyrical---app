@@ -18,4 +18,5 @@ urlpatterns = [
     path('history/',views.history_view, name='history'),
     path('like/<int:song_id>/', views.toggle_like, name='toggle_like'),
     path('lyrics-timer/', views.lyrics_timer, name='lyrics_timer'),
+    path('stream/', views.stream_audio, name='stream_audio'),
 ]
