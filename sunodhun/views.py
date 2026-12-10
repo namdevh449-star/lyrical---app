@@ -26,10 +26,18 @@ def home(request):
     return render(request, 'home.html', {'songs': songs, 'query': query})
 def signup_view(request):
     if request.method == 'POST':
-        username = request.POST['username']
+        username = request.POST['username'].strip()
         password = request.POST['password']
 
-        if User.objects.filter(username=username).exists():
+        if not re.fullmatch(r'[A-Za-z]+', username):
+            messages.error(request, 'Username mein sirf alphabets (A-Z) hone chahiye')
+            return redirect('signup')
+
+        if len(password) < 8:
+            messages.error(request, 'Password kam se kam 8 characters ka hona chahiye')
+            return redirect('signup')
+
+        if User.objects.filter(username__iexact=username).exists():
             messages.error(request, 'Username already taken')
             return redirect('signup')
 
