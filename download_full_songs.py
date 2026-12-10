@@ -180,23 +180,25 @@ print("Starting FULL-LENGTH song download using yt-dlp...")
 
 for item in FULL_SONGS_CATALOG:
     target_path = os.path.join(media_songs_dir, item['out_file'])
-    
     ydl_opts = {
-        'format': 'bestaudio/best',
-        'outtmpl': target_path.replace('.m4a', '.%(ext)s'),
-        'noplaylist': True,
-        'quiet': True,
-        'no_warnings': True,
-    }
-
-    try:
+    'format': 'bestaudio/best',
+    'outtmpl': target_path.replace('.m4a', '.%(ext)s'),
+    'noplaylist': True,
+    'quiet': True,
+    'no_warnings': True,
+    'postprocessors': [{
+        'key': 'FFmpegExtractAudio',
+        'preferredcodec': 'm4a',
+    }],
+}
+try:
         print(f"Downloading FULL song for: '{item['title']}' by {item['artist']}...")
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(f"ytsearch1:{item['search']}", download=True)
             if 'entries' in info and len(info['entries']) > 0:
                 entry = info['entries'][0]
                 duration_sec = entry.get('duration', 240)
-                downloaded_file = ydl.prepare_filename(entry)
+                downloaded_file = os.path.splitext(ydl.prepare_filename(entry))[0] + '.m4a'
                 
                 # Copy or rename to standard destination
                 if os.path.exists(downloaded_file):
@@ -234,7 +236,7 @@ for item in FULL_SONGS_CATALOG:
                         play_count=100
                     )
                     print(f"Created FULL track record {s.id}: '{s.title}' ({duration_sec}s full duration)")
-    except Exception as err:
+except Exception as err:
         print(f"Error downloading full track '{item['title']}': {err}")
 
 print("\nSUCCESS: All full-length original duration MP3/M4A songs downloaded and updated!")

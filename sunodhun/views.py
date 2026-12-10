@@ -101,6 +101,8 @@ def play_song(request, song_id):
     return JsonResponse({'status': 'ok', 'play_count': song.play_count})
 @login_required
 def analytics_dashboard(request):
+    if not request.user.is_superuser:
+        raise Http404
     songs = Song.objects.all()
     top_songs = songs.order_by('-play_count')[:10]
 
@@ -130,6 +132,8 @@ def analytics_dashboard(request):
     return render(request, 'analytics.html', context)
 @login_required
 def export_analytics_csv(request):
+    if not request.user.is_superuser:
+        raise Http404
     songs = Song.objects.all().order_by('-play_count')
 
     response = HttpResponse(content_type='text/csv')

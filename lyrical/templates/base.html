@@ -49,7 +49,9 @@
         <li><a href="{% url 'playlists' %}" class="nav-link {% if request.resolver_match.url_name == 'playlists' %}active{% endif %}"><i class="fa-solid fa-list-ul"></i> Playlists</a></li>
         <li><a href="{% url 'library' %}" class="nav-link {% if request.resolver_match.url_name == 'library' %}active{% endif %}"><i class="fa-solid fa-heart"></i> Library</a></li>
         <li><a href="{% url 'history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}"><i class="fa-solid fa-clock-rotate-left"></i> History</a></li>
-        <li><a href="{% url 'analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i> Analytics</a></li>
+        {% if user.is_superuser %}
+          <li><a href="{% url 'analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i> Analytics</a></li>
+        {% endif %}
         <li><a href="{% url 'lyrics_timer' %}" class="nav-link {% if request.resolver_match.url_name == 'lyrics_timer' %}active{% endif %}"><i class="fa-solid fa-stopwatch"></i> Karaoke</a></li>
       </ul>
 
